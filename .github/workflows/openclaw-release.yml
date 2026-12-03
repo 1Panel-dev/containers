@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       openclawTag:
-        default: "2026.11.13"
-        description: "Upstream OpenClaw release without v, for example 2026.11.13"
+        default: "2026.12.1"
+        description: "Upstream OpenClaw release without v, for example 2026.12.1"
         required: true
       dockerTag:
-        description: "Docker Hub tag; leave empty to use the release (test example: 2026.11.13-feishu-test.1)"
+        description: "Docker Hub tag; leave empty to use the release (test example: 2026.12.1-feishu-test.1)"
         required: false
       pushLatest:
         description: "Also push latest tag"
@@ -115,7 +115,7 @@ jobs:
           test -f _src/openclaw/node-version.mjs || { echo "::error::OpenClaw source is missing node-version.mjs. Check openclawTag matches this Dockerfile."; exit 1; }
           for required_file in \
             node-sqlite-capabilities.mjs runtime-process-bootstrap.generated.mjs runtime-process-scripts.generated.mjs cli-parent-lifetime.mjs cli-invocation.mjs \
-            cli-root-options.mjs gateway-run-argv.mjs gateway-shutdown-budget.mjs node-host-launcher.mjs node-compile-cache.mjs node-runtime-env.mjs docker-entrypoint.mjs \
+            cli-root-options.mjs gateway-run-argv.mjs gateway-shutdown-budget.mjs node-host-launcher.mjs node-compile-cache.mjs node-runtime-env.mjs docker-entrypoint.mjs release-launcher-forward.mjs \
             scripts/lib/fs-safe-prebuild.mjs scripts/lib/fs-safe-npm-cli-preload.generated.mjs scripts/lib/fs-safe-npm-cli-protocol.mjs \
             scripts/lib/javascript-statements.mjs scripts/docker/copy-bootstrap-scripts.mjs scripts/lib/guard-inventory-utils.mjs; do
             test -f "_src/openclaw/$required_file" || { echo "::error::OpenClaw source is missing $required_file. Check openclawTag matches this Dockerfile."; exit 1; }
@@ -171,7 +171,7 @@ jobs:
           test -f _src/openclaw/node-version.mjs || { echo "::error::OpenClaw source is missing node-version.mjs. Check openclawTag matches this Dockerfile."; exit 1; }
           for required_file in \
             node-sqlite-capabilities.mjs runtime-process-bootstrap.generated.mjs runtime-process-scripts.generated.mjs cli-parent-lifetime.mjs cli-invocation.mjs \
-            cli-root-options.mjs gateway-run-argv.mjs gateway-shutdown-budget.mjs node-host-launcher.mjs node-compile-cache.mjs node-runtime-env.mjs docker-entrypoint.mjs \
+            cli-root-options.mjs gateway-run-argv.mjs gateway-shutdown-budget.mjs node-host-launcher.mjs node-compile-cache.mjs node-runtime-env.mjs docker-entrypoint.mjs release-launcher-forward.mjs \
             scripts/lib/fs-safe-prebuild.mjs scripts/lib/fs-safe-npm-cli-preload.generated.mjs scripts/lib/fs-safe-npm-cli-protocol.mjs \
             scripts/lib/javascript-statements.mjs scripts/docker/copy-bootstrap-scripts.mjs scripts/lib/guard-inventory-utils.mjs; do
             test -f "_src/openclaw/$required_file" || { echo "::error::OpenClaw source is missing $required_file. Check openclawTag matches this Dockerfile."; exit 1; }
