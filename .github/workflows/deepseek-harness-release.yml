@@ -46,6 +46,7 @@ jobs:
           context: .
           file: deepseek-harness/Dockerfile
           platforms: ${{ github.event.inputs.platforms }}
+          pull: true
           push: true
           build-args: |
             DSH_VERSION=${{ github.event.inputs.dshVersion }}
@@ -61,6 +62,7 @@ jobs:
           context: .
           file: deepseek-harness/Dockerfile
           platforms: ${{ github.event.inputs.platforms }}
+          pull: true
           push: true
           build-args: |
             DSH_VERSION=${{ github.event.inputs.dshVersion }}
