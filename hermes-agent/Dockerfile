@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG BASE_IMAGE=nousresearch/hermes-agent:v1.0.0
+ARG BASE_IMAGE=nousresearch/hermes-agent:v1.0.1
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.source="https://github.com/1Panel-dev/containers" \
@@ -12,8 +12,7 @@ USER root
 ENV HERMES_DASHBOARD=1 \
     HERMES_DASHBOARD_HOST=0.0.0.0 \
     HERMES_DASHBOARD_PORT=9119 \
-    VIRTUAL_ENV=/opt/hermes/.venv \
-    PATH=/opt/hermes/bin:/opt/hermes/.venv/bin:/opt/data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    VIRTUAL_ENV=/opt/hermes/.venv
 
 # PM exposes its internal uv binary through uv_launcher, not installed_package.
 RUN uv_bin="$(/usr/local/bin/python3 -c 'from pm import uv_launcher; binary = uv_launcher("uv"); assert binary is not None, "Hermes image has no installed uv launcher"; print(binary)')" && \
