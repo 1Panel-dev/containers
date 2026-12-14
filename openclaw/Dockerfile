@@ -190,6 +190,10 @@ FROM build AS runtime-build-output
 ARG OPENCLAW_BUNDLED_PLUGIN_DIR
 RUN rm -rf node_modules ui/node_modules && \
     find packages "${OPENCLAW_BUNDLED_PLUGIN_DIR}" -name node_modules -prune -exec rm -rf {} +
+# Only qa-lab needs the plugin test sources in the runtime image.
+RUN if ! grep -qx 'qa-lab' /tmp/openclaw-selected-plugin-dirs; then \
+      find "${OPENCLAW_BUNDLED_PLUGIN_DIR}" -type f -name '*.test.ts' -delete; \
+    fi
 
 # Inherit production dependencies instead of copying their full tree again.
 # The build overlay also carries the stamped release package.json.
