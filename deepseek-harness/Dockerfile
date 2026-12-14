@@ -2,7 +2,7 @@ FROM caddy:2.11.4 AS caddy
 
 FROM node:24-bookworm-slim AS dsh-builder
 
-ARG DSH_VERSION=0.2.2-rc.1
+ARG DSH_VERSION=0.3.0-rc.1
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -13,9 +13,10 @@ RUN apt-get update && \
 
 COPY deepseek-harness/patch-dsh-authenticated-settings.mjs /tmp/patch-dsh-authenticated-settings.mjs
 
+# Avoid esbuild crashes under CPU emulation during cross-platform builds.
 RUN npm install --prefix /tmp/dsh-browser-compat --no-audit --no-fund \
       core-js@3.51.0 esbuild@0.28.2 && \
-    node /tmp/patch-dsh-authenticated-settings.mjs
+    GODEBUG=asyncpreemptoff=1 node /tmp/patch-dsh-authenticated-settings.mjs
 
 FROM node:24-bookworm-slim
 

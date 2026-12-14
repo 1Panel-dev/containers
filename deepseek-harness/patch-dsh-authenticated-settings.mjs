@@ -22,24 +22,40 @@ function replaceOnce(source, original, replacement, label) {
   return source.replace(original, () => replacement)
 }
 
-// DSH 0.2.1 persists settings through remote.settings for authenticated clients.
-// Only adapt browser authentication for the loopback backend protected by Caddy.
 const connectionPath = join(
   await packageRoot('@deepseek-ai/dsh-client-connection'),
   'lib/index.js',
 )
 let connection = await readFile(connectionPath, 'utf8')
-connection = replaceOnce(
-  connection,
-  'isAuthenticated(request, secure = false) {\n\t\treturn this.authenticate(request, secure)?.version === COOKIE_PAYLOAD_VERSION;',
-  `isAuthenticated(request, secure = false) {\n\t\tif (${proxyAuthFlag}) return true;\n\t\treturn this.authenticate(request, secure)?.version === COOKIE_PAYLOAD_VERSION;`,
-  'browser proxy authentication',
-)
-await writeFile(connectionPath, connection, 'utf8')
+const webServerHook = 'connectionCtx.inject(["webServer"], (webCtx) => {'
+if (connection.includes(webServerHook)) {
+  // DSH 0.3 uses authentication providers for pages, RPC and WebSocket upgrades.
+  // Keep the direct loopback GET / used by the image and app store health checks.
+  connection = replaceOnce(connection, webServerHook, `${webServerHook}
+    const token = process.env.ONEPANEL_DSH_PROXY_TOKEN;
+    if (${proxyAuthFlag} && token && webCtx.webServer.host === "127.0.0.1") {
+      const peer = webCtx.connection.createPeer({ principal: { kind: "owner" } });
+      webCtx.connection.authentication.register({
+        authenticate({ headers, method, url }) {
+          if (header(headers, "x-1panel-dsh-token") === token) return peer;
+          if (method !== "GET" || !url || header(headers, "host") !== "127.0.0.1:" + webCtx.webServer.port) return;
+          const target = new URL(url);
+          if (target.pathname === "/" && !target.search) return peer;
+        }
+      });
+    }`, 'proxy authentication provider')
+} else {
+  // DSH 0.2.x used a single browser cookie verifier.
+  const verifier = 'isAuthenticated(request, secure = false) {\n\t\treturn this.authenticate(request, secure)?.version === COOKIE_PAYLOAD_VERSION;'
+  connection = replaceOnce(connection, verifier,
+    verifier.replace('return this.authenticate', `if (${proxyAuthFlag}) return true;\n\t\treturn this.authenticate`),
+    'browser proxy authentication')
+}
 
 if ((connection.split(proxyAuthFlag).length - 1) !== 1) {
   throw new Error('browser proxy authentication patch verification failed')
 }
+await writeFile(connectionPath, connection, 'utf8')
 
 const compatRoot = resolve(process.argv[3] ?? '/tmp/dsh-browser-compat')
 const requireCompat = createRequire(join(compatRoot, 'package.json'))
