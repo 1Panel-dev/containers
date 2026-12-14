@@ -125,7 +125,11 @@ Publish the image by manually running `Sync vLLM GB10 Four Node Image` with `sou
 
 ## ComfyUI
 
-The ComfyUI image supports `linux/amd64` and `linux/arm64` NVIDIA hosts and includes the same pinned PyTorch 2.13.0 CUDA 13.0 stack on both architectures. GPU operation requires a compatible NVIDIA driver (Linux 580.65.06 or newer for the current CUDA stack) and NVIDIA Container Toolkit. Each upstream stable release is published as one multi-platform image under its exact release tag plus a tag without the leading `v` (for example, `1panel/comfyui:v0.33.1` and `1panel/comfyui:0.33.1`). Docker automatically selects the matching architecture.
+The ComfyUI image supports `linux/amd64` and `linux/arm64` NVIDIA hosts and includes the same pinned PyTorch 2.13.0 CUDA 13.0 stack on both architectures. GPU operation requires a compatible NVIDIA driver (Linux 580.65.06 or newer for the current CUDA stack) and NVIDIA Container Toolkit. The release workflow publishes a multi-platform image for the selected stable release, using both the upstream tag and a tag without the leading `v` (for example, `1panel/comfyui:v0.48.0` and `1panel/comfyui:0.48.0`). Docker automatically selects the matching architecture.
+
+If you use `--enable-assets`, **stop ComfyUI and back up the asset database** (default `/data/user/comfyui.db`) before upgrading from v0.33.1 to v0.48.0. The [upstream migration](https://github.com/Comfy-Org/ComfyUI/blob/v0.48.0/alembic_db/versions/0007_record_content_split.py) rebuilds the catalog from files on disk. It preserves the files, but the scan cannot recover manual tags, custom names, user metadata or preview links. The asset system is off by default.
+
+To build the example image locally before running it, use `docker build -t 1panel/comfyui:v0.48.0 comfyui` from the repository root.
 
 Start the container with Docker:
 
@@ -135,12 +139,12 @@ docker run -d \
   --gpus all \
   -p 8188:8188 \
   -v comfyui-data:/data \
-  1panel/comfyui:v0.33.1
+  1panel/comfyui:v0.48.0
 ```
 
 This example exposes port `8188`, stores persistent data in the `comfyui-data` volume, and requests all NVIDIA GPUs. Change the image tag, host port, or volume name directly in the command when needed.
 
-Models, custom nodes, inputs, outputs, user settings, and runtime-installed Python packages are stored under `/data`. ComfyUI-Manager dependencies are included; enable the manager when needed by appending `--enable-manager` to the command.
+Models, custom nodes, inputs, outputs, asset previews, user settings, and runtime-installed Python packages are stored under `/data`. ComfyUI-Manager dependencies are included; enable the manager when needed by appending `--enable-manager` to the command.
 
 For CPU-only operation, omit `--gpus all` and append `--cpu` after the image name. CPU mode works on both architectures but is significantly slower.
 
