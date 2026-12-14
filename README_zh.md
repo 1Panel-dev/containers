@@ -125,7 +125,11 @@ docker build --build-arg PHP_VERSION=7.4.33 -t 1panel/php:7.4.34-fpm php/7
 
 ## ComfyUI
 
-ComfyUI 镜像支持 `linux/amd64` 和 `linux/arm64` NVIDIA 主机，两种架构均内置相同版本并锁定的 PyTorch 2.13.0 CUDA 13.0 依赖。GPU 模式要求宿主机安装兼容的 NVIDIA 驱动（当前 CUDA 依赖在 Linux 上要求 580.65.06 或更新版本）和 NVIDIA Container Toolkit。每个上游稳定 Release 都会以同一个多架构镜像发布同名标签和去掉 `v` 前缀的兼容标签（例如 `1panel/comfyui:v0.33.1` 与 `1panel/comfyui:0.33.1`），Docker 会自动选择与宿主机匹配的架构。
+ComfyUI 镜像支持 `linux/amd64` 和 `linux/arm64` NVIDIA 主机，两种架构均内置相同版本并锁定的 PyTorch 2.13.0 CUDA 13.0 依赖。GPU 模式要求宿主机安装兼容的 NVIDIA 驱动（当前 CUDA 依赖在 Linux 上要求 580.65.06 或更新版本）和 NVIDIA Container Toolkit。发布工作流会为选定的稳定版构建多架构镜像，并同时发布原始版本标签和去掉 `v` 前缀的兼容标签（例如 `1panel/comfyui:v0.48.0` 与 `1panel/comfyui:0.48.0`），Docker 会自动选择与宿主机匹配的架构。
+
+如果使用了 `--enable-assets`，从 v0.33.1 升级到 v0.48.0 前，请**停止 ComfyUI 并备份素材数据库**（默认路径为 `/data/user/comfyui.db`）。[上游迁移脚本](https://github.com/Comfy-Org/ComfyUI/blob/v0.48.0/alembic_db/versions/0007_record_content_split.py) 会重建素材索引。原始文件会保留，但重新扫描无法恢复手工标签、自定义名称、用户元数据和预览关联。素材功能默认关闭。
+
+如需在本地构建示例镜像，请在仓库根目录执行 `docker build -t 1panel/comfyui:v0.48.0 comfyui`。
 
 使用 Docker 启动容器：
 
@@ -135,12 +139,12 @@ docker run -d \
   --gpus all \
   -p 8188:8188 \
   -v comfyui-data:/data \
-  1panel/comfyui:v0.33.1
+  1panel/comfyui:v0.48.0
 ```
 
 该示例对外提供 `8188` 端口，将持久化数据保存在 `comfyui-data` 卷中，并申请宿主机上的全部 NVIDIA GPU。需要时可直接修改命令中的镜像标签、宿主机端口或卷名。
 
-模型、自定义节点、输入输出、用户配置以及运行时安装的 Python 包都会保存在 `/data`。镜像已安装 ComfyUI-Manager 依赖，如需启用，可在命令末尾追加 `--enable-manager`。
+模型、自定义节点、输入输出、素材预览、用户配置以及运行时安装的 Python 包都会保存在 `/data`。镜像已安装 ComfyUI-Manager 依赖，如需启用，可在命令末尾追加 `--enable-manager`。
 
 如需在纯 CPU 主机运行，请移除 `--gpus all`，并在镜像名称后追加 `--cpu`。两种架构都可使用 CPU 模式，但运行速度会明显降低。
 
