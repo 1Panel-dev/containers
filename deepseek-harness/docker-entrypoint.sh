@@ -44,6 +44,7 @@ if (( ${#auth_password} < 12 )); then
 fi
 
 password_hash="$(caddy hash-password --algorithm argon2id --plaintext "$auth_password")"
+proxy_token="$(node -p 'require("node:crypto").randomBytes(32).toString("hex")')"
 unset HTTPS_ACCESS_HOST DSH_AUTH_USERNAME DSH_AUTH_PASSWORD auth_password
 
 install -d -m 0700 -o node -g node /data/dsh /data/dsh/home
@@ -66,6 +67,7 @@ gosu node env \
   DSH_HOME=/data/dsh \
   DSH_TELEMETRY_DISABLED=1 \
   ONEPANEL_DSH_AUTH_PROXY=1 \
+  ONEPANEL_DSH_PROXY_TOKEN="$proxy_token" \
   node --expose-internals /usr/local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js \
     web --no-open --host 127.0.0.1 --port 3080 \
       --trusted-host 127.0.0.1:3080 "$access_host" &
@@ -96,6 +98,7 @@ gosu caddy env \
   CADDY_ACCESS_HOST="$access_host" \
   DSH_AUTH_USERNAME="$auth_username" \
   DSH_AUTH_PASSWORD_HASH="$password_hash" \
+  ONEPANEL_DSH_PROXY_TOKEN="$proxy_token" \
   caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
 caddy_pid=$!
 pids+=("$caddy_pid")

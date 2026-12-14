@@ -34,12 +34,14 @@ https://{$CADDY_ACCESS_HOST}:8443 {
 			header_up Host 127.0.0.1:3080
 			header_up -Origin
 			header_up -Authorization
+			header_up X-1Panel-Dsh-Token {env.ONEPANEL_DSH_PROXY_TOKEN}
 		}
 	}
 
 	route {
 		reverse_proxy 127.0.0.1:3080 {
 			header_up -Authorization
+			header_up X-1Panel-Dsh-Token {env.ONEPANEL_DSH_PROXY_TOKEN}
 		}
 	}
 }

@@ -73,6 +73,7 @@ test('Caddy forwards valid settings requests and rejects cross-site API requests
   const port = reserve.address().port
   await new Promise(resolve => reserve.close(resolve))
   const password = 'dsh-test-password'
+  const proxyToken = 'dsh-test-token'
   const hash = spawnSync(caddy, ['hash-password', '--algorithm', 'argon2id', '--plaintext', password], { encoding: 'utf8' })
   assert.equal(hash.status, 0, hash.error?.message ?? hash.stderr)
   const config = (await readFile(process.env.DSH_CADDYFILE ?? '/etc/caddy/Caddyfile', 'utf8'))
@@ -80,7 +81,11 @@ test('Caddy forwards valid settings requests and rejects cross-site API requests
   const configPath = join(directory, 'Caddyfile')
   await writeFile(configPath, config)
   const processCaddy = spawn(caddy, ['run', '--config', configPath, '--adapter', 'caddyfile'], {
-    env: { ...process.env, CADDY_ACCESS_HOST: '127.0.0.1', DSH_AUTH_USERNAME: 'test', DSH_AUTH_PASSWORD_HASH: hash.stdout.trim(), XDG_DATA_HOME: directory, XDG_CONFIG_HOME: directory },
+    env: {
+      ...process.env, CADDY_ACCESS_HOST: '127.0.0.1', DSH_AUTH_USERNAME: 'test',
+      DSH_AUTH_PASSWORD_HASH: hash.stdout.trim(), ONEPANEL_DSH_PROXY_TOKEN: proxyToken,
+      XDG_DATA_HOME: directory, XDG_CONFIG_HOME: directory,
+    },
     stdio: ['ignore', 'ignore', 'pipe'],
   })
   let logs = ''
@@ -91,7 +96,11 @@ test('Caddy forwards valid settings requests and rejects cross-site API requests
   const request = (pathname, headers = {}, authenticated = true) => new Promise((resolve, reject) => {
     const req = https.request(`${origin}${pathname}`, {
       method: 'POST', rejectUnauthorized: false, servername: '',
-      headers: { 'Content-Type': 'application/json', Origin: origin, ...(authenticated ? { Authorization: `Basic ${Buffer.from(`test:${password}`).toString('base64')}` } : {}), ...headers },
+      headers: {
+        'Content-Type': 'application/json', Origin: origin, 'X-1Panel-Dsh-Token': 'untrusted',
+        ...(authenticated ? { Authorization: `Basic ${Buffer.from(`test:${password}`).toString('base64')}` } : {}),
+        ...headers,
+      },
     }, response => {
       let body = ''
       response.on('data', chunk => { body += chunk })
@@ -101,12 +110,17 @@ test('Caddy forwards valid settings requests and rejects cross-site API requests
     req.on('error', reject)
     req.end(JSON.stringify({ value: 'test' }))
   })
+  let root
   for (let attempt = 0; ; attempt++) {
-    try { await request('/'); break } catch (error) {
+    try { root = await request('/'); break } catch (error) {
       if (attempt === 100 || processCaddy.exitCode !== null) throw new Error(logs, { cause: error })
       await new Promise(resolve => setTimeout(resolve, 100))
     }
   }
+  assert.equal(root.status, 200)
+  const { headers } = JSON.parse(root.body)
+  assert.equal(headers['x-1panel-dsh-token'], proxyToken)
+  assert.equal(headers.authorization, undefined)
   for (const endpoint of ['settings/describe', 'settings/update', 'settings/replace', 'settings/mutate', 'credentials/describe', 'credentials/set', 'credentials/unset', 'llm/discoverModels']) {
     const response = await request(`/api/${endpoint}`)
     assert.equal(response.status, 200, endpoint)
@@ -115,6 +129,7 @@ test('Caddy forwards valid settings requests and rejects cross-site API requests
     assert.equal(data.headers.host, `127.0.0.1:${backendPort}`)
     assert.equal(data.headers.origin, undefined)
     assert.equal(data.headers.authorization, undefined)
+    assert.equal(data.headers['x-1panel-dsh-token'], proxyToken)
     assert.equal(data.body.value, 'test')
   }
   const beforeRejected = forwarded
