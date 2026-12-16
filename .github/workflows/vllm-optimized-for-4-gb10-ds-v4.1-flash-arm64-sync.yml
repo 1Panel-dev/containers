@@ -6,12 +6,12 @@ on:
     inputs:
       sourceImageVersion:
         description: "Source image tag"
-        default: "1107-homelab-045eba05"
+        default: "1209-homelab-dd884172"
         required: true
         type: string
       imageVersion:
         description: "Docker Hub image tag"
-        default: "20261107-optimized-for-4-gb10-ds-v4.1-flash"
+        default: "20261209-optimized-for-4-gb10-ds-v4.1-flash"
         required: true
         type: string
 
