@@ -19,7 +19,7 @@ This repository builds and publishes container images used by 1Panel, covering A
 - `1panel/deepseek-harness`: DeepSeek Harness image maintained by 1Panel with HTTPS access and persistent runtime data
 - `1panel/hermes-agent`: Hermes Agent runtime image maintained by 1Panel with bundled messaging channel dependencies
 - `1panel/openclaw`: OpenClaw runtime image built from official source with 1Panel-oriented customizations
-- `1panel/vllm`: ARM64 vLLM runtimes for two-node DeepSeek V4 Flash and four-node DeepSeek V4.1 Flash on NVIDIA GB10, plus a synced AMD64 DeepSeek 4.1 Flash variant
+- `1panel/vllm`: ARM64 vLLM runtimes for two-node DeepSeek V4 Flash and four-node DeepSeek V4.1 Flash or GLM-5.3-Flash NVFP4 on NVIDIA GB10, plus a synced AMD64 DeepSeek 4.1 Flash variant
 - `1panel/node`: Node.js runtime image
 - `1panel/php`: PHP-FPM runtime images for multiple versions
 - `1panel/java`: Java JDK runtime images based on Eclipse Temurin
@@ -33,7 +33,7 @@ This repository builds and publishes container images used by 1Panel, covering A
 | --- | --- |
 | `deepseek-harness/`, `hermes-agent/`, `openclaw/` | Agent image sources and startup configuration |
 | `node/`, `php/`, `java/` | Language runtime images and version-specific build files |
-| `vllm-gb10-dual-node/`, `comfyui/` | Model inference and generation images and deployment adaptations |
+| `vllm-gb10-dual-node/`, `vllm-gb10-glm53/`, `comfyui/` | Model inference and generation images and deployment adaptations |
 | [database-ha/](database-ha/README.md) | Database replication image sources and supported version mappings |
 | [checks/](checks/README.md) | Source, configuration, patch and container runtime checks |
 | `.github/workflows/`, `.cnb.yml`, `.cnb/` | Build, validation, publication and repository synchronization workflows |
@@ -122,6 +122,12 @@ The build prepares signed Debian archive sources for Buster and Bullseye before 
 `1panel/vllm:20261107-optimized-for-4-gb10-ds-v4.1-flash` mirrors `juilpark/spark-ds41f:1107-homelab-045eba05` for DeepSeek V4.1 Flash on four NVIDIA GB10 nodes, preserving the source image contents. The tag prefix `20261107` identifies the upstream release date; packaging revisions use `.1`, `.2`, etc. The image targets `linux/arm64` only and requires four NVIDIA GB10 nodes, NVIDIA Container Toolkit, and a working RoCEv2 switch network.
 
 Publish the image by manually running `Sync vLLM GB10 Four Node Image` with `sourceImageVersion` and `imageVersion`. Inference compatibility must be verified on the target cluster.
+
+### GLM-5.3-Flash NVFP4
+
+The [Dockerfile](vllm-gb10-glm53/Dockerfile) targets `nv-community/GLM-5.3-Flash-NVFP4` on four GB10 nodes. It pins the official `vllm/vllm-openai:v0.35.0` ARM64 image and backports [commit 282749d](https://github.com/vllm-project/vllm/commit/282749d06b53d7c7b00068972b798fc21c285b14) from [vLLM PR #72523](https://github.com/vllm-project/vllm/pull/72523). During MTP prefill, only the last token of each request goes through the layers after attention. The build checks both patched Python files against the SHA-256 hashes from `swr.cn-south-1.myhuaweicloud.com/vllm/vllm/vllm-openai:glm53-aarch`.
+
+Run `Build vLLM GB10 GLM-5.3-Flash Image` manually to publish `1panel/vllm:0.35.0-optimized-for-4-gb10-glm-5.3-flash-nvfp4` for `linux/arm64`. Verify inference on the target cluster before switching the deployment image.
 
 ## ComfyUI
 
