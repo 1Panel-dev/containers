@@ -19,7 +19,7 @@
 - `1panel/deepseek-harness`：由 1Panel 维护的 DeepSeek Harness 镜像，提供 HTTPS 访问和运行数据持久化
 - `1panel/hermes-agent`：1Panel 维护的 Hermes Agent 运行环境镜像，内置消息通道相关依赖
 - `1panel/openclaw`：基于 OpenClaw 官方源码构建的运行环境镜像，包含面向 1Panel 场景的定制
-- `1panel/vllm`：用于 NVIDIA GB10 双节点 DeepSeek V4 Flash 和四节点 DeepSeek V4.1 Flash 的 ARM64 vLLM 运行环境镜像，以及同步的 AMD64 DeepSeek 4.1 Flash 版本
+- `1panel/vllm`：用于 NVIDIA GB10 双节点 DeepSeek V4 Flash、四节点 DeepSeek V4.1 Flash 和四节点 GLM-5.3-Flash NVFP4 的 ARM64 vLLM 运行环境镜像，以及同步的 AMD64 DeepSeek 4.1 Flash 版本
 - `1panel/node`：Node.js 运行环境镜像
 - `1panel/php`：多个版本的 PHP-FPM 运行环境镜像
 - `1panel/java`：基于 Eclipse Temurin 的 Java JDK 运行环境镜像
@@ -33,7 +33,7 @@
 | --- | --- |
 | `deepseek-harness/`、`hermes-agent/`、`openclaw/` | 智能体镜像源码与启动配置 |
 | `node/`、`php/`、`java/` | 编程语言运行环境镜像与各版本构建文件 |
-| `vllm-gb10-dual-node/`、`comfyui/` | 模型推理、生成镜像及部署适配 |
+| `vllm-gb10-dual-node/`、`vllm-gb10-glm53/`、`comfyui/` | 模型推理、生成镜像及部署适配 |
 | [database-ha/](database-ha/README.md) | 数据库主从镜像源码与支持版本映射 |
 | [checks/](checks/README.md) | 源码、配置、补丁和容器运行校验 |
 | `.github/workflows/`、`.cnb.yml`、`.cnb/` | 构建、校验、镜像发布与仓库同步工作流 |
@@ -122,6 +122,12 @@ docker build --build-arg PHP_VERSION=7.4.33 -t 1panel/php:7.4.34-fpm php/7
 `1panel/vllm:20261107-optimized-for-4-gb10-ds-v4.1-flash` 同步自 `juilpark/spark-ds41f:1107-homelab-045eba05`，保留源镜像内容，用于在四台 NVIDIA GB10 节点上部署 DeepSeek V4.1 Flash。标签前缀 `20261107` 表示上游发布日期，打包修订使用 `.1`、`.2` 等递增后缀。该镜像仅面向 `linux/arm64`，要求四台 NVIDIA GB10 节点、NVIDIA Container Toolkit 和可用的 RoCEv2 交换机网络。
 
 手动运行 `Sync vLLM GB10 Four Node Image` 工作流，指定 `sourceImageVersion` 和 `imageVersion` 即可发布镜像。推理兼容性仍需在目标集群验证。
+
+### GLM-5.3-Flash NVFP4
+
+[Dockerfile](vllm-gb10-glm53/Dockerfile) 用于在四台 GB10 上运行 `nv-community/GLM-5.3-Flash-NVFP4`。构建固定使用官方 `vllm/vllm-openai:v0.35.0` ARM64 镜像，并移植 [vLLM PR #72523](https://github.com/vllm-project/vllm/pull/72523) 的[首个提交 282749d](https://github.com/vllm-project/vllm/commit/282749d06b53d7c7b00068972b798fc21c285b14)。MTP 预填充阶段完成注意力计算后，只对每个请求的最后一个 token 执行后续计算。构建时会用 `swr.cn-south-1.myhuaweicloud.com/vllm/vllm/vllm-openai:glm53-aarch` 中两个 Python 文件的 SHA-256 校验补丁结果。
+
+手动运行 `Build vLLM GB10 GLM-5.3-Flash Image` 工作流即可发布 `linux/arm64` 镜像 `1panel/vllm:0.35.0-optimized-for-4-gb10-glm-5.3-flash-nvfp4`。切换部署镜像前，请在目标集群验证推理。
 
 ## ComfyUI
 

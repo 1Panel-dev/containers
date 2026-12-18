@@ -1,0 +1,2 @@
+5346e7b848a6f2cb871381cf19db54a8d62583472c3d4db61e4981bb24117a7c  vllm/models/glm5next/common/mtp.py
+e308c8feacc51871c55a9768a5057f14d3d1b615df28302420b76041c2869ccb  vllm/v1/worker/gpu/spec_decode/mtp/speculator.py
