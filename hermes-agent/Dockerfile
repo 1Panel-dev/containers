@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG BASE_IMAGE=nousresearch/hermes-agent:v1.0.6
+ARG BASE_IMAGE=nousresearch/hermes-agent:v1.0.8
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.source="https://github.com/1Panel-dev/containers" \
@@ -18,7 +18,7 @@ ENV HERMES_DASHBOARD=1 \
 RUN uv_bin="$(/usr/local/bin/python3 -c 'from pm import uv_launcher; binary = uv_launcher("uv"); assert binary is not None, "Hermes image has no installed uv launcher"; print(binary)')" && \
     test -x "$uv_bin" && \
     chmod -R u+w /opt/hermes/.venv && \
-    "$uv_bin" pip install --no-cache-dir --python "$VIRTUAL_ENV/bin/python" "lark-oapi==1.7.5" "qrcode==7.4.2" && \
+    "$uv_bin" pip install --no-cache-dir --python "$VIRTUAL_ENV/bin/python" "lark-oapi==1.9.0" "qrcode==7.4.2" && \
     chown -R root:root /opt/hermes/.venv && \
     chmod -R a+rX /opt/hermes/.venv && \
     chmod -R a-w /opt/hermes/.venv
