@@ -119,7 +119,7 @@ docker build --build-arg PHP_VERSION=7.4.33 -t 1panel/php:7.4.34-fpm php/7
 
 ## vLLM GB10 四节点
 
-`1panel/vllm:20261107-optimized-for-4-gb10-ds-v4.1-flash` 同步自 `juilpark/spark-ds41f:1107-homelab-045eba05`，保留源镜像内容，用于在四台 NVIDIA GB10 节点上部署 DeepSeek V4.1 Flash。标签前缀 `20261107` 表示上游发布日期，打包修订使用 `.1`、`.2` 等递增后缀。该镜像仅面向 `linux/arm64`，要求四台 NVIDIA GB10 节点、NVIDIA Container Toolkit 和可用的 RoCEv2 交换机网络。
+`1panel/vllm:20261221-optimized-for-4-gb10-ds-v4.1-flash` 同步自 `juilpark/spark-ds41f:1221-homelab-4167330a`，保留源镜像内容，用于在四台 NVIDIA GB10 节点上部署 DeepSeek V4.1 Flash。标签前缀 `20261221` 表示上游发布日期，打包修订使用 `.1`、`.2` 等递增后缀。该镜像仅面向 `linux/arm64`，要求四台 NVIDIA GB10 节点、NVIDIA Container Toolkit 和可用的 RoCEv2 交换机网络。
 
 手动运行 `Sync vLLM GB10 Four Node Image` 工作流，指定 `sourceImageVersion` 和 `imageVersion` 即可发布镜像。推理兼容性仍需在目标集群验证。
 
