@@ -6,7 +6,7 @@ on:
     inputs:
       hermesAgentTag:
         description: "Hermes Agent release tag"
-        default: "1.1.2"
+        default: "1.1.3"
         required: true
       platforms:
         description: "Platforms"
